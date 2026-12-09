@@ -30,3 +30,7 @@ In the desktop app, where `/plugin` does not run: click **+** next to the prompt
 
 - lab-monitor reads CPU, memory, network, battery and thermal state with macOS tools (`iostat`, `vm_stat`, `netstat`, `ps`, `pmset`). On other systems those parts stay empty; usage, context and the desk scene still work.
 - Neither mod spends tokens: usage comes from the rate-limit figures each response already carries.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
