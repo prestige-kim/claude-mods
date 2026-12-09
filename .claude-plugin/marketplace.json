@@ -1,0 +1,8 @@
+{
+  "name": "claude-mods",
+  "owner": { "name": "prestige-kim" },
+  "plugins": [
+    { "name": "black-lab", "source": "./mods/black-lab", "description": "Computer-lab theme: pastel by day, black at night" },
+    { "name": "lab-monitor", "source": "./mods/lab-monitor", "description": "Dashboard pane: Claude 5-hour and weekly usage, Mac CPU, memory and a little desk scene" }
+  ]
+}

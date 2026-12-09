@@ -1,0 +1,1 @@
+{ "name": "lab-monitor", "version": "0.5.1", "description": "Lab Monitor: a dashboard pane with Claude 5-hour and weekly usage, plus Mac CPU and memory", "types": "./types/index.d.ts" }
