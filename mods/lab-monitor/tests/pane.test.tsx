@@ -42,7 +42,7 @@ test('desktop draws the gauges, the history and the usage strip', async ($, on) 
           ? { value: { value: { shape: 'ctx-1', value: CTX }, version: 1 } }
           : e.key === 'desk'
             ? { value: { value: { shape: 'desk-1', value: DESK }, version: 1 } }
-            : { value: { version: 0 } },
+            : { value: { value: undefined, version: 0 } },
   )
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
 
@@ -68,7 +68,7 @@ test('the terminal draws the rings, the chart and the usage strip in braille', a
           ? { value: { value: { shape: 'ctx-1', value: CTX }, version: 1 } }
           : e.key === 'desk'
             ? { value: { value: { shape: 'desk-1', value: DESK }, version: 1 } }
-            : { value: { version: 0 } },
+            : { value: { value: undefined, version: 0 } },
   )
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
 
@@ -101,7 +101,7 @@ test('the minimized widget is one glance drawing', async ($, on) => {
           ? { value: { value: { shape: 'ctx-1', value: CTX }, version: 1 } }
           : e.key === 'desk'
             ? { value: { value: { shape: 'desk-1', value: DESK }, version: 1 } }
-            : { value: { version: 0 } },
+            : { value: { value: undefined, version: 0 } },
   )
   const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, placement: 'widget' }, surface: 'desktop' })
 
@@ -126,7 +126,7 @@ test('the desk label shows only while Claude works', async ($, on) => {
   on('state.get', (_, e) =>
     e.key === 'desk'
       ? { value: { value: { shape: 'desk-1', value: { state: 'idle', tool: '' } }, version: 1 } }
-      : { value: { version: 0 } },
+      : { value: { value: undefined, version: 0 } },
   )
   for (const surface of ['desktop', 'terminal'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })

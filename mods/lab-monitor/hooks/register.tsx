@@ -56,6 +56,8 @@ let hasTerminal = false
 let deskState: Desk['state'] = 'idle'
 let frameTimer: { cancel: () => void } | undefined
 let ticks = 0
+let lastTickAt = 0
+let watchdog: { cancel: () => void } | undefined
 const cache = {
   app: 0, wired: 0, comp: 0, total: 0, cores: 0, pressure: 0 as 0 | 1 | 2, swap: 0,
   cpuHist: [] as number[], memHist: [] as number[],
@@ -111,6 +113,7 @@ function startCpu($: EngineInterface) {
       cache.memHist = [...cache.memHist, Math.round((used / cache.total) * 100)].slice(-HIST)
     }
     ticks += 1
+    lastTickAt = await $.clock.now()
     const next: Sys = {
       cpu,
       user: Math.round(num(parts[0] ?? '0')),
@@ -244,6 +247,7 @@ async function startSampling($: EngineInterface) {
     return
   }
   running = true
+  lastTickAt = await $.clock.now()
   try {
     const surfaces = await $.session.surfaces()
     hasTerminal = surfaces.includes('terminal')
@@ -311,6 +315,39 @@ async function setDesk($: EngineInterface, next: Partial<Desk>) {
     deskState = next.state
     restartFrames($)
   }
+}
+
+// The pane can be drawn without anyone having started the samplers: opened at
+// session start before the app attached (the open answers "not placed" and
+// the app draws it once it attaches), or the samplers' children died while
+// the Mac slept. Every 30 s, start them where the pane is drawn and nothing
+// runs, and restart them where iostat has gone quiet. One cheap check, no
+// processes.
+async function ensureSampling($: EngineInterface) {
+  let placed = false
+  try {
+    placed = (await $.ui.panes()).some(p => p.id === PANE && p.isPlaced)
+  } catch {
+    return
+  }
+  if (!placed) {
+    return
+  }
+  if (running) {
+    const quiet = (await $.clock.now()) - lastTickAt
+    if (quiet < Math.max(20_000, tickSeconds * 4000)) {
+      return
+    }
+    $.ui.log(`lab-monitor: samplers quiet for ${Math.round(quiet / 1000)} s, restarting`, { to: 'debug' })
+    stopSampling()
+  }
+  await update($, openAtom, () => true)
+  await startSampling($)
+}
+
+function startWatchdog($: EngineInterface) {
+  watchdog?.cancel()
+  watchdog = $.clock.every(30_000, () => void ensureSampling($))
 }
 
 const historyLabel = () => `${Math.max(1, Math.round((HIST * tickSeconds) / 60))}m`
@@ -587,8 +624,18 @@ export const register: Register = on => {
       $.ui.log(`lab-monitor: usage unavailable: ${String(error)}`, { to: 'debug' })
     }
     await openPane($)
+    startWatchdog($)
 
     return started
+  })
+
+  // The app attaching later draws a pane that was waiting: start sampling now
+  // rather than at the next watchdog tick.
+  on('session.attach', async ($, e, next) => {
+    const attached = await next(e)
+    await ensureSampling($)
+
+    return attached
   })
 
   on('command.run', { command: 'lab-monitor' }, async $ => {
@@ -629,6 +676,8 @@ export const register: Register = on => {
 
   on('session.end', async ($, e, next) => {
     stopSampling()
+    watchdog?.cancel()
+    watchdog = undefined
 
     return next(e)
   })
