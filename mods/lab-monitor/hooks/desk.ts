@@ -14,6 +14,7 @@ const W = 46
 const H = 24
 const SX = 25 // screen: x 25..38, y 3..10
 const SR = 38
+const LEFT_BLANK = 3 // columns 0..2 are empty in every frame
 
 const LIGHT = {
   skin: '#f6dcc6', skinD: '#e2bfa6', hair: '#4a3d63', spark: '#e0962f', eye: '#2a2338', blush: '#f3a3a3',
@@ -185,24 +186,33 @@ function frame(state: DeskState, f: number): Grid {
 // `cols` crops the chair side when the pane is narrow.
 export function deskRows(state: DeskState, f: number, cols: number): Line[] {
   const g = frame(state, f)
-  const from = Math.max(0, W - cols)
+  // The picture spans x 3..45. Narrower than the grid: drop the blank left
+  // margin first, then the desk's far end, never the character.
+  const from = Math.min(LEFT_BLANK, Math.max(0, W - cols))
+  const to = Math.min(W, from + cols)
   const pad = Math.max(0, Math.floor((cols - W) / 2))
   const rows: Line[] = []
   for (let r = 0; r < H / 2; r++) {
     const runs: Run[] = pad > 0 ? [{ text: ' '.repeat(pad) }] : []
-    for (let x = from; x < W; x++) {
+    for (let x = from; x < to; x++) {
       const t = g[2 * r]?.[x] ?? null
       const b = g[2 * r + 1]?.[x] ?? null
+      // A cell's background fills its whole height, line spacing included,
+      // where a block glyph stops at the font's box: so a filled pixel pair is
+      // painted as background, and terminals with loose line spacing show no
+      // stripes between rows.
       const cell: Run =
         t === null && b === null
           ? { text: ' ' }
           : t === null
             ? { text: '▄', color: DARK[b!] }
-            : b === null || b === t
-              ? { text: b === t ? '█' : '▀', color: DARK[t] }
-              : { text: '▀', color: DARK[t], bg: DARK[b] }
+            : b === null
+              ? { text: '▀', color: DARK[t] }
+              : b === t
+                ? { text: ' ', bg: DARK[t] }
+                : { text: '▀', color: DARK[t], bg: DARK[b] }
       const last = runs[runs.length - 1]
-      if (last !== undefined && last.color === cell.color && last.bg === cell.bg && (cell.text === last.text[0] || (cell.text === ' ' && last.text[0] === ' '))) {
+      if (last !== undefined && last.color === cell.color && last.bg === cell.bg && cell.text === last.text[0]) {
         last.text += cell.text
       } else {
         runs.push(cell)
